@@ -1,8 +1,9 @@
 // The dashboard views: one per tab. Each returns its title, its context line and its panels.
 import { t, place, lang } from './i18n.js';
-import { h, figure, responsive, tipRows, emptyState, segmented, combobox, dataTable, about } from './ui.js';
+import { h, figure, responsive, tipRows, emptyState, segmented, combobox, dataTable, about, loading, errorState, hideTip } from './ui.js';
 import { usd, usdFull, growth, share, int, MONTHS, MONTH_NAMES } from './format.js';
-import { trendChart, growthColumns, miniColumns, countColumns, spark, worldMap, bumpChart, bubbleChart, dumbbell, treemap, sankey } from './viz.js';
+import { trendChart, growthColumns, miniColumns, countColumns, spark, worldMap, bumpChart, bubbleChart, dumbbell, treemap, sankey, shareBars } from './viz.js';
+import { partnerFile } from './data.js';
 
 /** Tabs and the filters that each one uses. */
 export const TABS = [
@@ -231,7 +232,7 @@ const VIEWS = {
     const gap = c && (!buys.length || !sells.length) && h('p', { class: 'flag' }, !buys.length ? noImports : t`No country with complete data reports imports from ${place(name)} in every month of ${when}.`);
     return {
       title, sub: sum ? (c ? t`Main suppliers and buyers of ${say(name)}, sum of ${when}` : t`The ${n} largest bilateral routes, sum of ${when}`) : c ? t`Main suppliers and buyers of ${say(name)} in ${y}` : t`The ${n} largest bilateral routes in ${y}`,
-      body: rows.length ? [gap, board('wide-side', figure({
+      body: [rows.length ? [gap, board('wide-side', figure({
         name: t('Trade flows'), title: c ? t('Suppliers → country → buyers') : t('Suppliers → buyers'), sub: t('Hover over a country to isolate its routes; select it to explore it'), table,
         controls: h('div', { class: 'legend' }, (c ? [['M', t('What it imports')], ['X', t('What its buyers import from it')]] : [...new Set(rows.filter(r => PALETTE[r.from]).map(r => r.from))].map(id => [PALETTE[id], place(m.places.get(id))]).concat([['other', t('Other suppliers')]])).map(([k, l]) => h('span', {}, h('i', { class: `dotkey ${k}` }), l))),
         draw: sankey({ nodes: [...node.values()], links, height: size, label: t('Trade flows'), fmt: v => usd(v), onSelect: pick, tip: l => tip(l.r) }),
@@ -241,6 +242,7 @@ const VIEWS = {
         canvas(worldMap({ topo: m.topo, zoomKey: 'flows', ratio: .5, label: t('Routes on the map'), arcs: rows.map(r => ({ ...r, cls: cls(r) })), arcTip: tip, onSelect: pick, values: new Map([...m.places].map(([id, nm]) => [id, { name: nm, cls: rows.some(r => r.from === id || r.to === id) ? 'part' : 'none' }])), tip: (v, nm) => tipRows(place(v?.name || nm), [], v && t('Select to see its trade partners')) }), 'mapbox')),
       h('section', { class: 'figure' }, h('header', {}, h('h2', {}, t('Largest routes'))), h('ol', { class: 'routes' }, rows.slice(0, 10).map(r => h('li', {}, h('i', { class: `dotkey ${cls(r)}` }), h('span', {}, `${r.a} → ${r.b}`), h('b', {}, usd(r.value)), h('em', { class: r.pct < 0 ? 'neg' : '' }, r.pct == null ? '' : growth(r.pct)))))))) ]
         : emptyState(noImports, h('button', { type: 'button', class: 'btn', onclick: () => act.set({ c: 0 }) }, t('Back to all countries'))),
+      board('', composition(m, { y, c }, all))],
     };
   },
 
@@ -313,6 +315,56 @@ function categoryMap(m, { y, f }, height, onSelect, when) {
     table: { cols: [{ key: 'label', label: t('Category') }, { key: 'code', label: t('HS heading') }, { key: 'now', label: String(y), num: 1, fmt: usdFull }, { key: 'before', label: String(y - 1), num: 1, fmt: usdFull }, { key: 'gain', label: t('Change (USD)'), num: 1, fmt: usdFull }, { key: 'pct', label: t('Change (%)'), num: 1, fmt: v => growth(v) }], rows: list },
     note: t('A large category adds many dollars even with moderate growth. Growth shows commercial movement between countries. It does not measure profit, consumer demand or future results.'),
   });
+}
+/** Bilateral trade composition: the six categories of one relationship, declared by one country only.
+    The pair starts at the largest route of the year (or of the selected country) and keeps the reader's choice while the
+    tab is redrawn; choosing another country in the tab filter starts again from its largest route. */
+const chosen = { from: null, to: null, f: 'M', c: 0 };
+function composition(m, { y, c }, routes) {
+  if (chosen.c !== c) Object.assign(chosen, { from: null, to: null, c });
+  const start = c ? routes.find(r => r.from === c || r.to === c) : routes[0];
+  const current = () => ({ from: chosen.from ?? start?.from ?? (c || null), to: chosen.to ?? start?.to ?? null, f: chosen.f });
+  const choose = patch => { Object.assign(chosen, current(), patch); fill(); };
+  const name = t('Bilateral trade composition'), when = period(m, y), sub = h('p'), result = h('div', { class: 'fig-view' }), cur = current();
+  const options = [...m.places].map(([value, nm]) => ({ value, label: place(nm), keywords: nm })).sort((a, b) => a.label.localeCompare(b.label, lang));
+  const pickers = h('div', { class: 'pick' },
+    combobox({ label: t('Origin'), options, value: cur.from, onChange: from => choose({ from }) }),
+    combobox({ label: t('Destination'), options, value: cur.to, onChange: to => choose({ to }) }),
+    segmented({ label: t('Flow'), value: cur.f, onChange: f => choose({ f }), options: FLOWS().map(([value, label]) => ({ value, label, cls: `is-${value}` })) }));
+  let token = 0;
+  async function fill() {
+    const { from, to, f } = current(), mine = ++token, stop = text => { result.replaceChildren(emptyState(text)); };
+    hideTip();
+    if (!from || !to) { sub.textContent = ''; return stop(t('Select a country of origin and a country of destination.')); }
+    if (from === to) { sub.textContent = ''; return stop(t('Select two different countries.')); }
+    const a = say(m.places.get(from)), b = say(m.places.get(to)), d = m.declarer(from, to, f, y), who = cap(f === 'M' ? b : a);
+    sub.textContent = `${f === 'M' ? t`Imports of ${b} from ${a}, as declared by ${b}` : t`Exports of ${a} to ${b}, as declared by ${a}`}, ${when}`;
+    if (!d.reports) return stop(f === 'M' ? t`${cap(b)} does not declare its imports in this dataset. Select Exports to see the trade declared by ${a}.` : t`${cap(a)} does not declare its exports in this dataset. Select Imports to see the trade declared by ${b}.`);
+    if (!d.complete) return stop(t`${who} does not have twelve months of data in every year, ${when}, so it is not in this total.`);
+    result.replaceChildren(loading(t('Loading trade records…')));
+    let file;
+    try { file = await partnerFile(d.id, m.meta.generated_at); } catch (e) { if (mine === token) result.replaceChildren(errorState(e.message, fill)); return; }
+    if (mine !== token) return; // a newer selection is already being drawn
+    const r = m.mix(file, from, to, f, y);
+    if (!r.years.length) return stop(y === ALL ? t`${who} did not declare this trade in all twelve months of any year, ${when}. Missing months are not counted as zero.` : t`${who} did not declare this trade in all twelve months of ${y}. Missing months are not counted as zero.`);
+    if (y === ALL) sub.textContent += `. ${t`Sum of the ${r.years.length} of ${m.years.length} years declared in all twelve months`}`;
+    const rows = r.rows.map((k, i) => ({ ...k, label: t(k.name), lead: i === 0 && k.value != null }));
+    const gaps = rows.some(k => k.value == null || k.months < r.possible), lead = rows[0];
+    const tag = k => [k.lead && t('Predominant'), k.value != null && k.months < r.possible && t`${k.months}/${r.possible} months`].filter(Boolean).join(' · ');
+    result.replaceChildren(
+      h('p', { class: 'flag' }, h('b', {}, t`${lead.label} predominates: ${share(lead.share)} of ${usd(r.total)}.`), gaps && ' ', gaps && t('Some categories were not declared in every month. Percentages refer only to the declared value available; missing months are not counted as zero.')),
+      canvas(shareBars({
+        rows: rows.map(k => ({ ...k, name: k.label })), flow: f, label: `${name}: ${sub.textContent}`, none: t('No records declared'), tag, text: k => `${usd(k.value)} · ${share(k.share)}`,
+        tip: k => k.value == null ? tipRows(k.label, [[t('HS heading'), k.code]], t('No records declared. Not counted as zero.'))
+          : tipRows(k.label, [[FLOW(f), usd(k.value, 2), f], [t('Share'), share(k.share)], [t('Months with records'), `${k.months} / ${r.possible}`], [t('HS heading'), k.code]]),
+      })));
+  }
+  const note = [t('Each value is declared by one country only: imports by the destination, exports by the origin. The two are never added, because they describe the same trade and usually differ.'), ' ',
+    t('A year is included only when the relationship was declared in all twelve months, as in the routes above. Missing data is never counted as zero, and percentages are shares of the value declared in the six categories. The European Union and ASEAN are not included.'),
+    y === ALL && ' ', y === ALL && t`The sum adds current dollars of ${m.first.year}–${m.full} only when the declaring country has twelve months of data in every one of those years; ${m.partial} is not included.`];
+  const el = h('section', { class: 'figure composition' }, h('header', {}, h('div', { class: 'fig-title' }, h('h3', {}, name), sub)), pickers, result, about(name, h('p', {}, note)));
+  fill();
+  return el;
 }
 /** Profile of one country, next to the map. */
 function profile(m, id, y, act) {

@@ -17,7 +17,8 @@ cosméticos y de cuidado personal entre enero de 2020 y octubre de 2026.
 - coverage_annual.json: cobertura histórica.
 - global_overview.json: datos mensuales en formato columns/data.
 - partner_catalog.json: catálogo geográfico.
-- trade_partners/: registros bilaterales por reportante.
+- trade_partners/: registros bilaterales mensuales por reportante, categoría y flujo.
+  El dashboard los carga solo al consultar la composición del comercio bilateral.
 
 ## Preguntas principales
 
@@ -26,6 +27,7 @@ cosméticos y de cuidado personal entre enero de 2020 y octubre de 2026.
 3. ¿Qué países están ganando protagonismo?
 4. ¿Cuáles son las principales relaciones comerciales?
 5. ¿Qué categorías presentan mayor dinamismo comercial?
+6. ¿Qué categorías de productos predominan en la relación comercial entre dos países?
 
 ## Reglas metodológicas
 
@@ -38,6 +40,9 @@ cosméticos y de cuidado personal entre enero de 2020 y octubre de 2026.
 - Presentar 2026 por separado, mediante comparaciones equivalentes.
 - No interpretar menor cobertura como una caída comercial.
 - No sustituir datos faltantes por ceros.
+- Composición bilateral: importaciones según el destino y exportaciones según el origen,
+  sin sumarlas; solo años con los doce meses declarados en la relación; los porcentajes
+  corresponden únicamente al valor declarado disponible.
 - Mostrar rankings anuales de reportantes con doce meses disponibles.
 - Los grupos comparables pueden variar entre años.
 - La equivalencia entre versiones HS está pendiente de verificación.

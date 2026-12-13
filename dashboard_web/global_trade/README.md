@@ -13,16 +13,16 @@ Open http://localhost:8000. Opening `index.html` from disk does not work, becaus
 
 ## Structure
 
-Seven tabs: Overview (the answers at a glance), Evolution, Countries, Growth, Trade flows, Categories, and Data and method. Each tab has a title with its conclusion, its own filters and a collapsible note per chart.
+Seven tabs: Overview (the answers at a glance), Evolution, Countries, Growth, Trade flows, Categories, and Data and method. Each tab has a title with its conclusion, its own filters and a collapsible note per chart. Trade flows ends with Bilateral trade composition: the six product categories traded between an origin and a destination, in US dollars and as a share of that relationship.
 
 | Path | Purpose |
 |---|---|
 | `index.html` | Page shell |
 | `assets/js/main.js` | Navigation, language and theme; filters are stored in the URL, so any view can be shared |
-| `assets/js/data.js` | Loads the current files listed in `DATA_DICTIONARY.md` |
+| `assets/js/data.js` | Loads the current files listed in `DATA_DICTIONARY.md`. `trade_partners/{id}.json` is read only when the composition chart needs that country, and kept for the visit |
 | `assets/js/model.js` | All calculations, without any interface code |
 | `assets/js/dashboard.js` | The tabs: titles, filters and panels |
-| `assets/js/viz.js` | Charts: lines, columns, world map, ranking by year, bubbles, before and after, treemap, Sankey |
+| `assets/js/viz.js` | Charts: lines, columns, world map, ranking by year, bubbles, before and after, treemap, Sankey, horizontal bars |
 | `assets/js/ui.js`, `format.js` | Components and number formats |
 | `assets/js/i18n.js`, `i18n.es.js` | Interface language (EN, ES) and Spanish texts |
 | `assets/vendor/`, `assets/fonts/` | D3, TopoJSON, country outlines and Archivo, served locally (see `LICENSES.txt`) |
@@ -53,6 +53,7 @@ English is the default; the choice is stored in the browser. The English text in
 - **Change since 2020 by country**: values of `country_rankings.json`, only for countries ranked in both years.
 - **Rankings**: only countries with twelve months of data. Countries that last imported over $1B and cannot be ranked are named above the ranking.
 - **Trade routes**: imports declared by the buyer. UN residual codes such as "Areas, nes" are left out.
+- **Bilateral composition**: from `trade_partners/`, by category. Imports are read from the destination and exports from the origin; the two are never added. A year counts only when the relationship has records in all twelve months, as in `top_relationships.json`, whose totals it matches. A category without records shows "No records declared", never zero, and a category with fewer months is marked; shares are of the declared value available. The European Union and ASEAN are left out. Years: 2020-2025 and All years, with the rule of the routes (declaring country complete in every year).
 - **2026**: growth only, against the same months of 2025 (`comparable_annual.json`, `category_growth.json`, `country_growth.json`). It is never joined to the 2020-2025 line, ranked or mapped by value.
 - **All years**: Countries and Trade flows add the current dollars of 2020-2025 only for countries (or importers) with twelve months of data in every one of those years; the countries left out are named. Data and method counts the years each country reported, 2020-2026. Categories has no such option: each year compares a different group of countries, so their values cannot be added.
 - **Coverage**: `coverage_annual.json` (102 reporters in 2025, 87 in 2026 so far). The number of countries compared in a growth rate is smaller and comes from each file.

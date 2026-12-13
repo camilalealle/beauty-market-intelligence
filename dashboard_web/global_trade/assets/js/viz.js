@@ -295,6 +295,23 @@ export function dumbbell({ rows, flow, fmt, text, tip, onSelect, label, rowHeigh
   };
 }
 
+/** Horizontal bars, one row each: name and tag above, bar and value below, so long names fit on a phone.
+    rows: [{ name, value, lead }]. A null value has no bar and shows `none` in its place, never a zero. */
+export function shareBars({ rows, flow, text, tag, none, tip, label, rowHeight = 62 }) {
+  return (host, w) => {
+    const height = rows.length * rowHeight, svg = base(host, w, height, label), room = Math.min(w * .5, 14 + 9 * d3.max(rows, d => d.value == null ? 0 : text(d).length)); // room for the longest value
+    const x = d3.scaleLinear([0, d3.max(rows, d => d.value) || 1], [0, w - room - 16]);
+    const g = svg.append('g').selectAll('g').data(rows).join('g').attr('class', d => `share ${flow}${d.lead ? ' lead' : ''}`).attr('transform', (d, i) => `translate(0,${i * rowHeight})`);
+    g.append('rect').attr('class', 'share-hit').attr('width', w).attr('height', rowHeight - 4).attr('rx', 5);
+    g.append('text').attr('class', 'share-tag').attr('x', w - 8).attr('y', 20).attr('text-anchor', 'end').text(d => tag(d));
+    g.append('text').attr('class', 'share-name').attr('x', 8).attr('y', 20).text(d => cut(d.name, w - 28 - tag(d).length * 7.4, 8.6));
+    const bar = d => Math.max(2, x(d.value));
+    g.filter(d => d.value != null).append('rect').attr('class', 'share-bar').attr('x', 8).attr('y', 30).attr('height', 17).attr('rx', 3).attr('width', bar);
+    g.append('text').attr('class', d => d.value == null ? 'value na' : 'value').attr('x', d => d.value == null ? 8 : 18 + bar(d)).attr('y', 44).text(d => d.value == null ? none : text(d));
+    tipOn(g, tip);
+  };
+}
+
 /** rows: [{ id, name, value, cls, lines: [text] }]. Labels shrink, wrap or disappear with the size of the cell. */
 export function treemap({ rows, tip, onSelect, selected, label, height = 480, max = 30 }) {
   return (host, w) => {

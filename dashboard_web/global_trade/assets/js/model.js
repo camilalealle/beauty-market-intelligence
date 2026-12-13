@@ -4,6 +4,29 @@ const FIELD = { M: 'imports', X: 'exports' }, ONE = { M: 'import', X: 'export' }
 const BIG = 1e9; // countries above this value are named when they are missing from a ranking
 const REST = /, nes$|^(Bunkers|Special Categories|Free Zones)$/; // UN residual codes, not places
 const pct = (now, before) => before > 0 ? (now / before - 1) * 100 : null;
+const AREAS = [97, 975]; // European Union and ASEAN: groups of countries, never a trade partner here
+
+/** Trade of one relationship by category, from the records of the country that declares it (trade_partners/{id}.json).
+    A year is added only when the relationship has records in all twelve months, as in top_relationships; a category
+    without records stays absent, never zero. `months` counts the months with records of each category in the years added. */
+export function composition({ columns, data }, { declarant, partner, flow, years }) {
+  const [D, R, P, H, F, V] = ['date_id', 'reporter_id', 'partner_id', 'hs_code', 'flow_id', 'trade_value_usd'].map(k => columns.indexOf(k));
+  const seen = new Map(), cats = new Map();
+  if (partner === declarant || AREAS.includes(partner) || partner < 1 || partner > 899) return { years: [], cats, total: 0 };
+  for (const r of data) {
+    if (r[R] !== declarant || r[P] !== partner || r[F] !== flow) continue;
+    const y = Math.floor(r[D] / 100);
+    if (!years.includes(y)) continue;
+    const o = seen.get(y) || seen.set(y, { months: new Set(), hs: new Map() }).get(y), c = o.hs.get(r[H]) || o.hs.set(r[H], { value: 0, months: new Set() }).get(r[H]);
+    o.months.add(r[D] % 100); c.value += r[V]; c.months.add(r[D] % 100);
+  }
+  const full = years.filter(y => seen.get(y)?.months.size === 12);
+  for (const y of full) for (const [code, c] of seen.get(y).hs) {
+    const o = cats.get(code) || { value: 0, months: 0 };
+    cats.set(code, { value: o.value + c.value, months: o.months + c.months.size });
+  }
+  return { years: full, cats, total: [...cats.values()].reduce((s, c) => s + c.value, 0) };
+}
 
 export function build({ meta, trend, annual, categories, rankings, growth, routes, coverage, topo }) {
   const byYear = list => [...list].sort((a, b) => a.year - b.year);
@@ -110,13 +133,27 @@ export function build({ meta, trend, annual, categories, rankings, growth, route
     return out;
   };
 
+  /* Bilateral composition: imports are read from the destination, exports from the origin; the two are never added.
+     `declarer` says who must declare the flow and whether it can (a reporter, complete in every year for "all"). */
+  const reporters = new Set(rankings.map(r => r.country_id)), kinds = new Map(categories.map(r => [r.hs_code, r.product_category]));
+  const declarer = (from, to, f, y) => {
+    const id = f === 'M' ? to : from;
+    return { id, partner: f === 'M' ? from : to, reports: reporters.has(id), complete: y !== 'all' || complete(f).has(id) };
+  };
+  /** Six categories, largest first; categories without records go last with a null value. Shares are of the declared value. */
+  const mix = (file, from, to, f, y) => {
+    const { id, partner } = declarer(from, to, f, y), c = composition(file, { declarant: id, partner, flow: f, years: y === 'all' ? years : [y] });
+    const rows = [...kinds].map(([code, name]) => { const k = c.cats.get(code); return { code, name, value: k ? k.value : null, months: k ? k.months : 0, share: k && c.total > 0 ? k.value / c.total * 100 : null }; });
+    return { rows: rows.sort((a, b) => (b.value ?? -1) - (a.value ?? -1)), total: c.total, years: c.years, possible: c.years.length * 12 };
+  };
+
   const places = new Map();
   for (const r of rankings) places.set(r.country_id, r.country_name);
   for (const r of routes) { places.set(r.importer_id, r.importer); if (!REST.test(r.supplier)) places.set(r.supplier_id, r.supplier); }
 
   return {
     meta, topo, steady, years, full, partial, first, last, places, ranking, absent, movers, pairs, hub, cats, fastest, streak, history, presence,
-    cumulative, outside, pairsAll, presenceAll, complete,
+    cumulative, outside, pairsAll, presenceAll, complete, declarer, mix,
     total: f => pct(last[`${FIELD[f]}_usd`], first[`${FIELD[f]}_usd`]),
     annual: byYear(annual), coverage: byYear(coverage), toDate: annual.find(r => r.year === partial),
   };

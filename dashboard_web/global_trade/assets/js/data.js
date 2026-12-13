@@ -29,3 +29,11 @@ export async function load() {
   const topo = await getJSON('../assets/vendor/countries-110m.json'); // country outlines, not trade data
   return { meta, topo, ...Object.fromEntries(tables) };
 }
+
+/** Bilateral records declared by one reporter (trade_partners/{id}.json). Read only when the composition chart asks
+    for them, and kept for the rest of the visit; a failed download is not kept, so it can be tried again. */
+const partners = new Map();
+export function partnerFile(id, version) {
+  if (!partners.has(id)) partners.set(id, getJSON(`trade_partners/${id}.json`, version).catch(e => { partners.delete(id); throw e; }));
+  return partners.get(id);
+}
