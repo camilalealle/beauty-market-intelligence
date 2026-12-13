@@ -1,0 +1,50 @@
+# Datos locales y archivos pesados
+/data/
+
+# Caché de Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Entornos virtuales
+.venv/
+venv/
+
+# Archivos temporales
+*.pkl
+*.tmp
+.ipynb_checkpoints/
+
+# Credenciales y configuración privada
+.env
+.env.*
+!.env.example
+
+# Configuración local
+.vscode/
+
+# Copias de seguridad
+_backups/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+# Archivos temporales de procesamiento
+*.tmp.parquet
+*.duckdb.wal
+
+# Archivos obsoletos del dashboard anterior
+/dashboard_web/global_trade/data/country_intelligence.json
+/dashboard_web/global_trade/data/data_quality.json
+/dashboard_web/global_trade/data/market_opportunities.json
+/dashboard_web/global_trade/data/product_intelligence.json
+
+# Módulo anterior de Open Beauty Facts
+/dashboard_web/data/
+/01_api_exploration.ipynb
+/03_pipeline_setup.ipynb
+/config/
+/pipeline/
+/sql/
+/src/

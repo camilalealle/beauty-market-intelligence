@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beauty Market Intelligence · Global Trade Analytics</title>
+  <meta name="description" content="International trade intelligence for the cosmetics and personal care industry, based on UN Comtrade data.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Cpath d='M7 12h15l-4-4M25 20H10l4 4' fill='none' stroke='%23fff' stroke-width='2.6'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261214">
+  <script>
+    try { var t = localStorage.getItem('bmi-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#title" data-i18n="Skip to content">Skip to content</a>
+  <header class="bar">
+    <a class="brand" href="#/overview">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path class="in" d="M5 11h19l-5-5"/><path class="out" d="M27 21H8l5 5"/></svg>
+      <span>Beauty Market Intelligence</span>
+    </a>
+    <nav id="nav" aria-label="Sections" data-i18n-label="Sections"></nav>
+    <div class="tools">
+      <div class="lang" role="group" aria-label="Language" data-i18n-label="Language">
+        <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+        <button type="button" data-lang="es" lang="es" aria-label="Español" aria-pressed="false">ES</button>
+      </div>
+      <button id="theme" type="button" aria-label="Use dark theme"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <div id="band" class="band night">
+      <div class="head">
+        <div class="lead"><h1 id="title" tabindex="-1" data-i18n="Global Trade Analytics">Global Trade Analytics</h1><p id="sub"></p></div>
+        <div id="filters" class="filters" role="group" aria-label="Filters" data-i18n-label="Filters"></div>
+      </div>
+      <div id="hero"></div>
+    </div>
+    <div id="body" class="body">
+      <noscript><p class="empty">This platform needs JavaScript to read the trade files.</p></noscript>
+    </div>
+    <footer>
+      <p data-i18n="International trade values in current US dollars, as declared by reporting entities. They do not represent retail sales.">International trade values in current US dollars, as declared by reporting entities. They do not represent retail sales.</p>
+      <p><span data-i18n="Source: UN Comtrade">Source: UN Comtrade</span>, <span id="span">2020–2026</span>. <span data-i18n="Generated">Generated</span> <span id="asof">…</span></p>
+    </footer>
+  </main>
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  <script>
+    // Browsers block module and data loading when the page is opened directly from disk.
+    if (location.protocol === 'file:') document.getElementById('body').innerHTML =
+      '<div class="empty"><p><strong>Open this page through a web server.</strong> Run <code>python -m http.server</code> in the global_trade folder and visit http://localhost:8000.</p></div>';
+  </script>
+  <script src="assets/vendor/d3.min.js"></script>
+  <script src="assets/vendor/topojson-client.min.js"></script>
+  <!-- Change the version in every line below (and in the stylesheet) after editing a file, so browsers do not mix old and new copies. -->
+  <script type="importmap">
+{
+  "imports": {
+    "./assets/js/dashboard.js": "./assets/js/dashboard.js?v=20261214",
+    "./assets/js/data.js": "./assets/js/data.js?v=20261214",
+    "./assets/js/format.js": "./assets/js/format.js?v=20261214",
+    "./assets/js/i18n.js": "./assets/js/i18n.js?v=20261214",
+    "./assets/js/i18n.es.js": "./assets/js/i18n.es.js?v=20261214",
+    "./assets/js/model.js": "./assets/js/model.js?v=20261214",
+    "./assets/js/ui.js": "./assets/js/ui.js?v=20261214",
+    "./assets/js/viz.js": "./assets/js/viz.js?v=20261214"
+  }
+}
+  </script>
+  <script type="module" src="assets/js/main.js?v=20261214"></script>
+</body>
+</html>
