@@ -26,9 +26,9 @@ This independent project transforms official UN Comtrade data into an interactiv
 
 *Historical growth is based on a fixed panel of 52 reporting economies. The 2026 result uses matched observations from the available months through October, compared with the corresponding observations in 2025. All monetary values are in current USD.*
 
-## Interactive dashboard
+### 🌐 Explore the interactive dashboard
 
-**[Explore the dashboard source](dashboard_web/global_trade/index.html)** · [Data dictionary](dashboard_web/global_trade/DATA_DICTIONARY.md)
+[**Launch Beauty Market Intelligence →**](https://camilalealle.github.io/beauty-market-intelligence/dashboard_web/global_trade/)
 
 The bilingual (English/Spanish), responsive dashboard covers seven analytical views: overview, historical trends, countries, growth, trade flows, product categories, and data quality and methodology. Interactive maps, rankings, a Sankey diagram and product-level visualizations support exploration by year and other relevant filters.
 

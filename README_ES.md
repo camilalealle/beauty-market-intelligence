@@ -26,9 +26,9 @@ Este proyecto independiente transforma datos oficiales de UN Comtrade en un dash
 
 *La evolución histórica corresponde a una muestra constante de 52 economías reportantes. El resultado de 2026 compara observaciones equivalentes de los meses disponibles hasta octubre con sus correspondientes observaciones de 2025. Todos los valores monetarios están expresados en dólares corrientes.*
 
-## Dashboard interactivo
+### 🌐 Explora el dashboard interactivo
 
-**[Explorar el código del dashboard](dashboard_web/global_trade/index.html)** · [Diccionario de datos](dashboard_web/global_trade/DATA_DICTIONARY.md)
+[**Acceder a Beauty Market Intelligence →**](https://camilalealle.github.io/beauty-market-intelligence/dashboard_web/global_trade/)
 
 El dashboard bilingüe (español e inglés), adaptable a dispositivos móviles, cuenta con siete perspectivas analíticas: panorama, evolución, países, crecimiento, flujos comerciales, categorías y datos y método. Incluye mapas interactivos, rankings, un diagrama Sankey y visualizaciones por producto, con filtros temporales y otros filtros pertinentes.
 
