@@ -1,9 +1,9 @@
-import { load } from './data.js';
+import { load, monthlyFile } from './data.js';
 import { build } from './model.js';
 import { t, lang, setLang, savedLang } from './i18n.js';
 import { dateText, monthLabel } from './format.js';
 import { loading, errorState, hideTip } from './ui.js';
-import { TABS, controls, view, clampYear } from './dashboard.js';
+import { TABS, controls, view, clampYear, RANKED } from './dashboard.js';
 
 const $ = id => document.getElementById(id);
 const DEFAULTS = { tab: 'overview', y: 2025, f: 'M', c: 0, basis: 'prev', unit: 'usd', n: 20 };
@@ -52,6 +52,11 @@ function paint() {
   }
   for (const [k, el] of Object.entries(filters)) el.sync(shown[k]);
   if (filters.basis) filters.basis.disabled = shown.y === model.partial; // the partial year is only comparable with the previous one
+  if (shown.y === model.partial && RANKED.includes(tab) && !model.attached()) { // its ranking needs the monthly file, read once
+    $('body').replaceChildren(loading(t('Loading dataset…')));
+    monthlyFile(model.meta.generated_at).then(rows => { if (!model.attached()) model.attach(rows); paint(); }, e => { console.error(e); $('body').replaceChildren(errorState(e.message, paint)); });
+    return;
+  }
   const v = view(model, shown, { set, go }), body = $('body');
   $('title').textContent = v.title; $('sub').textContent = v.sub;
   document.title = `${t(TABS.find(([id]) => id === tab)[1])} · Beauty Market Intelligence`;

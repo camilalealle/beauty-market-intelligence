@@ -30,6 +30,13 @@ export async function load() {
   return { meta, topo, ...Object.fromEntries(tables) };
 }
 
+/** Monthly trade by country (global_overview.json), read only when the partial year is first ranked by value. */
+let monthly = null;
+export function monthlyFile(version) {
+  monthly ??= getJSON('global_overview.json', version).then(decode).catch(e => { monthly = null; throw e; });
+  return monthly;
+}
+
 /** Bilateral records declared by one reporter (trade_partners/{id}.json). Read only when the composition chart asks
     for them, and kept for the rest of the visit; a failed download is not kept, so it can be tried again. */
 const partners = new Map();

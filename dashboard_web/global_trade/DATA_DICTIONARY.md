@@ -13,9 +13,10 @@ cosméticos y de cuidado personal entre enero de 2020 y octubre de 2026.
 - category_growth.json: crecimiento por categoría.
 - country_rankings.json: principales importadores y exportadores.
 - country_growth.json: crecimiento comercial por país.
-- top_relationships.json: principales relaciones comerciales.
+- top_relationships.json: principales relaciones comerciales (2026: enero-agosto).
 - coverage_annual.json: cobertura histórica.
-- global_overview.json: datos mensuales en formato columns/data.
+- global_overview.json: datos mensuales en formato columns/data. El dashboard lo carga
+  solo para el ranking de enero-agosto de 2026.
 - partner_catalog.json: catálogo geográfico.
 - trade_partners/: registros bilaterales mensuales por reportante, categoría y flujo.
   El dashboard los carga solo al consultar la composición del comercio bilateral.
@@ -38,6 +39,8 @@ cosméticos y de cuidado personal entre enero de 2020 y octubre de 2026.
 - Excluir Unión Europea y ASEAN de los totales mundiales.
 - Mostrar la tendencia 2020-2025 con la muestra fija de 52 reportantes.
 - Presentar 2026 por separado, mediante comparaciones equivalentes.
+- En Países y Flujos comerciales, 2026 se presenta como enero-agosto (periodo parcial):
+  solo países y rutas con datos en cada uno de esos ocho meses; no se compara con años completos.
 - No interpretar menor cobertura como una caída comercial.
 - No sustituir datos faltantes por ceros.
 - Composición bilateral: importaciones según el destino y exportaciones según el origen,

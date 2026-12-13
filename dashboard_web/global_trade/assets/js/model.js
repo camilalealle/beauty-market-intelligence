@@ -5,22 +5,24 @@ const BIG = 1e9; // countries above this value are named when they are missing f
 const REST = /, nes$|^(Bunkers|Special Categories|Free Zones)$/; // UN residual codes, not places
 const pct = (now, before) => before > 0 ? (now / before - 1) * 100 : null;
 const AREAS = [97, 975]; // European Union and ASEAN: groups of countries, never a trade partner here
+const SPAN = 8; // the partial year is compared over January–August: the months that the largest reporters have in common
 
 /** Trade of one relationship by category, from the records of the country that declares it (trade_partners/{id}.json).
     A year is added only when the relationship has records in all twelve months, as in top_relationships; a category
-    without records stays absent, never zero. `months` counts the months with records of each category in the years added. */
-export function composition({ columns, data }, { declarant, partner, flow, years }) {
+    without records stays absent, never zero. `months` counts the months with records of each category in the years added.
+    In the `cut` year only its first `cut.months` months are read, and all of them are needed. */
+export function composition({ columns, data }, { declarant, partner, flow, years, cut = {} }) {
   const [D, R, P, H, F, V] = ['date_id', 'reporter_id', 'partner_id', 'hs_code', 'flow_id', 'trade_value_usd'].map(k => columns.indexOf(k));
   const seen = new Map(), cats = new Map();
   if (partner === declarant || AREAS.includes(partner) || partner < 1 || partner > 899) return { years: [], cats, total: 0 };
   for (const r of data) {
     if (r[R] !== declarant || r[P] !== partner || r[F] !== flow) continue;
     const y = Math.floor(r[D] / 100);
-    if (!years.includes(y)) continue;
+    if (!years.includes(y) || (y === cut.year && r[D] % 100 > cut.months)) continue;
     const o = seen.get(y) || seen.set(y, { months: new Set(), hs: new Map() }).get(y), c = o.hs.get(r[H]) || o.hs.set(r[H], { value: 0, months: new Set() }).get(r[H]);
     o.months.add(r[D] % 100); c.value += r[V]; c.months.add(r[D] % 100);
   }
-  const full = years.filter(y => seen.get(y)?.months.size === 12);
+  const full = years.filter(y => seen.get(y)?.months.size === (y === cut.year ? cut.months : 12));
   for (const y of full) for (const [code, c] of seen.get(y).hs) {
     const o = cats.get(code) || { value: 0, months: 0 };
     cats.set(code, { value: o.value + c.value, months: o.months + c.months.size });
@@ -34,7 +36,24 @@ export function build({ meta, trend, annual, categories, rankings, growth, route
   const years = steady.map(r => r.year), full = meta.default_year, partial = meta.partial_year;
 
   /** Countries with twelve months of data, largest first. */
+  /* The partial year is ranked over its first SPAN months, only for countries with data in each of them. Its values come from
+     global_overview.json, read when the partial year is first shown in a ranking (`attach`). */
+  const windowed = { M: [], X: [] };
+  let attached = false;
+  const attach = monthly => {
+    for (const f of ['M', 'X']) {
+      const key = `${FIELD[f]}_usd`, sum = new Map();
+      for (const r of monthly) if (r.year === partial && r.month <= SPAN && r[key] != null) {
+        const o = sum.get(r.country_id) || sum.set(r.country_id, { id: r.country_id, name: r.country_name, value: 0, months: new Set() }).get(r.country_id);
+        o.value += r[key]; o.months.add(r.month);
+      }
+      const rows = [...sum.values()].filter(r => r.months.size === SPAN).sort((a, b) => b.value - a.value), total = rows.reduce((s, r) => s + r.value, 0);
+      windowed[f] = rows.map((r, i) => ({ id: r.id, name: r.name, rank: i + 1, value: r.value, share: r.value / total * 100 }));
+    }
+    attached = true;
+  };
   const ranking = (y, f) => {
+    if (y === partial) return windowed[f];
     const value = `${FIELD[f]}_usd`, rank = `${ONE[f]}_rank`;
     const rows = rankings.filter(r => r.year === y && r[rank] != null).sort((a, b) => a[rank] - b[rank]);
     const total = rows.reduce((s, r) => s + r[value], 0);
@@ -68,7 +87,7 @@ export function build({ meta, trend, annual, categories, rankings, growth, route
     const id = r => `${r.supplier_id}>${r.importer_id}`;
     const old = new Map(routes.filter(r => r.year === y - 1).map(r => [id(r), r.trade_value_usd]));
     return routes.filter(r => r.year === y && !REST.test(r.supplier)).sort((a, b) => b.trade_value_usd - a.trade_value_usd).map(r => ({
-      from: r.supplier_id, fromName: r.supplier, to: r.importer_id, toName: r.importer, value: r.trade_value_usd, pct: pct(r.trade_value_usd, old.get(id(r))),
+      from: r.supplier_id, fromName: r.supplier, to: r.importer_id, toName: r.importer, value: r.trade_value_usd, pct: y === partial ? null : pct(r.trade_value_usd, old.get(id(r))), // part of a year is not compared with a full one
     }));
   };
   /** The supplier that appears most often among the given routes. */
@@ -142,9 +161,9 @@ export function build({ meta, trend, annual, categories, rankings, growth, route
   };
   /** Six categories, largest first; categories without records go last with a null value. Shares are of the declared value. */
   const mix = (file, from, to, f, y) => {
-    const { id, partner } = declarer(from, to, f, y), c = composition(file, { declarant: id, partner, flow: f, years: y === 'all' ? years : [y] });
+    const { id, partner } = declarer(from, to, f, y), c = composition(file, { declarant: id, partner, flow: f, years: y === 'all' ? years : [y], cut: { year: partial, months: SPAN } });
     const rows = [...kinds].map(([code, name]) => { const k = c.cats.get(code); return { code, name, value: k ? k.value : null, months: k ? k.months : 0, share: k && c.total > 0 ? k.value / c.total * 100 : null }; });
-    return { rows: rows.sort((a, b) => (b.value ?? -1) - (a.value ?? -1)), total: c.total, years: c.years, possible: c.years.length * 12 };
+    return { rows: rows.sort((a, b) => (b.value ?? -1) - (a.value ?? -1)), total: c.total, years: c.years, possible: c.years.reduce((s, v) => s + (v === partial ? SPAN : 12), 0) };
   };
 
   const places = new Map();
@@ -153,7 +172,7 @@ export function build({ meta, trend, annual, categories, rankings, growth, route
 
   return {
     meta, topo, steady, years, full, partial, first, last, places, ranking, absent, movers, pairs, hub, cats, fastest, streak, history, presence,
-    cumulative, outside, pairsAll, presenceAll, complete, declarer, mix,
+    cumulative, outside, pairsAll, presenceAll, complete, declarer, mix, span: SPAN, attach, attached: () => attached,
     total: f => pct(last[`${FIELD[f]}_usd`], first[`${FIELD[f]}_usd`]),
     annual: byYear(annual), coverage: byYear(coverage), toDate: annual.find(r => r.year === partial),
   };

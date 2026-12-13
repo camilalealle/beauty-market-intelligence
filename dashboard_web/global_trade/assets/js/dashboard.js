@@ -24,9 +24,13 @@ const round = n => Number(n.toFixed(1)); // colour follows the printed value
 // "All years" is offered only where a sum of dollars or a count is valid: rankings and routes add the complete years, coverage counts years.
 // Categories have no such option: each year compares a different group of countries, so their values cannot be added.
 export const ALL = 'all';
-export const yearsOf = (m, tab) => ({ growth: [...m.years.slice(1), m.partial], categories: [...m.years.slice(1), m.partial], data: [...m.years, m.partial, ALL], countries: [...m.years, ALL], flows: [...m.years, ALL] })[tab] || m.years;
+export const RANKED = ['countries', 'flows']; // tabs that rank the partial year by value, over its first months
+export const yearsOf = (m, tab) => ({ growth: [...m.years.slice(1), m.partial], categories: [...m.years.slice(1), m.partial], data: [...m.years, m.partial, ALL], countries: [...m.years, m.partial, ALL], flows: [...m.years, m.partial, ALL] })[tab] || m.years;
 export const clampYear = (m, tab, y) => { const list = yearsOf(m, tab); return list.includes(y) ? y : y === ALL || y > list[0] ? m.full : list[0]; };
-const period = (m, y) => y === ALL ? `${m.first.year}–${m.full}` : String(y);
+const period = (m, y) => y === ALL ? `${m.first.year}–${m.full}` : y === m.partial ? `${cutoff(m)} ${y}` : String(y);
+const cutoff = m => `${MONTHS[0]}–${MONTHS[m.span - 1]}`; // months of the partial year compared in rankings and routes
+/** Why a country has no value: not complete in every year, not in every month of the partial period, or not twelve months. */
+const lacking = (m, y) => y === ALL ? t('Not complete in every year') : y === m.partial ? t`Not every month of ${period(m, y)}` : t`No full-year data for ${y}`;
 const rankingOf = (m, y, f) => y === ALL ? m.cumulative(f) : m.ranking(y, f);
 const months = m => `${MONTHS[0]}–${MONTHS[m.meta.end_period % 100 - 1]}`;
 
@@ -34,7 +38,7 @@ export function controls(m, tab, set) {
   const make = {
     y: () => segmented({ label: t('Year'), onChange: y => set({ y }), options: yearsOf(m, tab).map(y => y === ALL
       ? { value: y, label: t('All years'), sub: tab === 'data' ? `${m.first.year}–${m.partial}` : period(m, y) }
-      : { value: y, label: String(y), sub: y === m.partial ? t`${months(m)}, partial` : null }) }),
+      : { value: y, label: String(y), sub: y === m.partial ? t`${RANKED.includes(tab) ? cutoff(m) : months(m)}, partial` : null }) }),
     f: () => segmented({ label: t('Direction'), onChange: f => set({ f }), options: FLOWS().map(([value, label]) => ({ value, label, cls: `is-${value}` })) }),
     basis: () => segmented({ label: t('Compare with'), onChange: basis => set({ basis }), options: [{ value: 'prev', label: t('Previous year') }, { value: 'start', label: String(m.first.year) }] }),
     unit: () => segmented({ label: t('Trend in'), onChange: unit => set({ unit }), options: [{ value: 'usd', label: t('US dollars') }, { value: 'index', label: t`Index, ${m.first.year} = 100` }] }),
@@ -58,7 +62,7 @@ const VALUE_BREAKS = [1e7, 1e8, 5e8, 2e9, 5e9], TOTAL_BREAKS = [5e7, 5e8, 3e9, 1
 const step = (breaks, v) => breaks.filter(b => v >= b).length;
 const breaksOf = y => y === ALL ? TOTAL_BREAKS : VALUE_BREAKS;
 const valueCls = (f, v, y) => `seq-${f}-${step(breaksOf(y), v)}`;
-const valueScale = (f, y) => scale([[`seq-${f}-0`, `< ${usd(breaksOf(y)[0], 0)}`], ...breaksOf(y).map((b, i) => [`seq-${f}-${i + 1}`, `${usd(b, 0)}+`])], y === ALL ? t('Not complete in every year') : t('No full-year data'));
+const valueScale = (f, y, none) => scale([[`seq-${f}-0`, `< ${usd(breaksOf(y)[0], 0)}`], ...breaksOf(y).map((b, i) => [`seq-${f}-${i + 1}`, `${usd(b, 0)}+`])], none || (y === ALL ? t('Not complete in every year') : t('No full-year data')));
 /** Growth uses the hue of the direction; decreases are grey, always next to their sign. */
 const rateCls = (f, v, breaks) => { const n = v == null ? null : round(v); return n == null ? 'none' : n < 0 ? (n <= -10 ? 'dn-2' : 'dn-1') : `seq-${f}-${1 + step(breaks, n)}`; };
 const rateScale = (f, breaks) => scale([['dn-2', t('−10% or less')], ['dn-1', t('Decrease')], [`seq-${f}-1`, `0–${breaks[0]}%`], ...breaks.map((b, i) => [`seq-${f}-${i + 2}`, breaks[i + 1] ? `${b}–${breaks[i + 1]}%` : `${b}%+`])]);
@@ -104,7 +108,7 @@ const changeTip = (r, more = [], note) => tipRows(r.label, [[t('Before'), usd(r.
 /** Countries that are missing because of their data, named so that their absence is not read as lower trade. */
 const missing = (m, y, f) => {
   if (y === ALL) { const out = m.outside(f); return out.length ? h('p', { class: 'flag' }, h('b', {}, t`Not in the ${period(m, y)} total:`), ' ', t`${listText(out.slice(0, 4).map(r => place(r.name)))}. They lack twelve months of data in at least one year, so they are left out instead of being added over fewer years.`) : null; }
-  const gone = m.absent(y); return gone.length ? h('p', { class: 'flag' }, h('b', {}, t`No full ${y} data:`), ' ', t`${listText(gone.slice(0, 3).map(r => place(r.name)))}. This is a gap in reporting, not a drop in trade.`) : null;
+  const gone = m.absent(y); return gone.length ? h('p', { class: 'flag' }, h('b', {}, t`No full ${period(m, y)} data:`), ' ', t`${listText(gone.slice(0, 3).map(r => place(r.name)))}. This is a gap in reporting, not a drop in trade.`) : null;
 };
 const sumNote = (m, n) => t`Sum of current dollars ${m.first.year}–${m.full}, not adjusted for inflation; ${m.partial} is not included. Only the ${n} countries with twelve months of data in every year are ranked, so the total does not cover every country.`;
 function valueMap(m, { y, f }, act, { zoomKey, ratio, maxHeight, selected }) {
@@ -112,7 +116,7 @@ function valueMap(m, { y, f }, act, { zoomKey, ratio, maxHeight, selected }) {
   return worldMap({
     topo: m.topo, values, selected, zoomKey, ratio, maxHeight, label: t`World map: ${FLOW(f)}, ${period(m, y)}`, onSelect: id => act.go('countries', { c: id, y }),
     tip: (v, name) => v ? tipRows(place(v.name), [[FLOW(f), usd(v.value, 2), f], [t('Position'), `${v.rank} / ${list.length}`], [t('Share'), share(v.share)]], t('Select to see its profile'))
-      : tipRows(place(name), [], y === ALL ? t`Not twelve months of data in every year, ${period(m, y)}` : t`No full-year data for ${y}`),
+      : tipRows(place(name), [], y === ALL ? t`Not twelve months of data in every year, ${period(m, y)}` : lacking(m, y)),
   });
 }
 
@@ -167,9 +171,9 @@ const VIEWS = {
     return {
       title: all ? (f === 'M' ? t`${cap(say(lead.name))} leads imports for ${when} with ${usd(lead.value)}` : t`${cap(say(lead.name))} leads exports for ${when} with ${usd(lead.value)}`)
         : f === 'M' ? t`${cap(say(lead.name))} leads imports with ${usd(lead.value)}` : t`${cap(say(lead.name))} leads exports with ${usd(lead.value)}`,
-      sub: all ? t`Sum of ${when}. The ten largest of ${list.length} countries with complete data in every year hold ${share(share10, 0)}` : t`The ten largest of ${list.length} ranked countries hold ${share(share10, 0)} of the value in ${y}`,
+      sub: all ? t`Sum of ${when}. The ten largest of ${list.length} countries with complete data in every year hold ${share(share10, 0)}` : t`The ten largest of ${list.length} ranked countries hold ${share(share10, 0)} of the value in ${when}`,
       body: [
-        board('map-side night', h('section', { class: 'figure' }, h('header', {}, h('div', { class: 'fig-title' }, h('h2', {}, all ? t`${FLOW(f)} by country, sum of ${when}` : t`${FLOW(f)} by country, ${y}`)), valueScale(f, y)),
+        board('map-side night', h('section', { class: 'figure' }, h('header', {}, h('div', { class: 'fig-title' }, h('h2', {}, all ? t`${FLOW(f)} by country, sum of ${when}` : t`${FLOW(f)} by country, ${when}`)), valueScale(f, y, y === m.partial && lacking(m, y))),
           canvas(valueMap(m, { y, f }, { go: (tab, p) => pick(p.c) }, { zoomKey: 'countries', ratio: .47, maxHeight: 600, selected: id }), 'mapbox'), missing(m, y, f)), profile(m, id, y, act)),
         board('two', figure({
           name: f === 'M' ? t('Importer ranking by year') : t('Exporter ranking by year'), title: f === 'M' ? t('Importer ranking by year') : t('Exporter ranking by year'), sub: t`Ten largest. Value in ${m.full}`,
@@ -223,20 +227,21 @@ const VIEWS = {
     const links = rows.map(r => c
       ? r.to === c ? { r, s: add(`0:${r.from}`, { col: 0, id: r.from, name: r.a, cls: 'M' }), t: add('c', { col: 1, middle: true, id: c, name: place(name) }) } : { r, s: add('c', { col: 1, middle: true, id: c, name: place(name) }), t: add(`2:${r.to}`, { col: 2, id: r.to, name: r.b, cls: 'X' }) }
       : { r, s: add(`0:${r.from}`, { col: 0, id: r.from, name: r.a, cls: cls(r) }), t: add(`1:${r.to}`, { col: 1, id: r.to, name: r.b }) }).map(l => ({ ...l, value: l.r.value, cls: cls(l.r) }));
-    const tip = r => tipRows(`${r.a} → ${r.b}`, sum ? [[t`Value, ${when}`, usd(r.value, 2)], [t('Years with twelve months'), `${r.years} / ${m.years.length}`]] : [[t('Value'), usd(r.value, 2)], [t('Change on a year earlier'), growth(r.pct)]]);
-    const table = { cols: [{ key: 'a', label: t('Supplier') }, { key: 'b', label: t('Importer') }, { key: 'value', label: t('Value (USD)'), num: 1, fmt: usdFull }, sum ? { key: 'years', label: t('Years with twelve months'), num: 1 } : { key: 'pct', label: t('Change on a year earlier (%)'), num: 1, fmt: v => growth(v) }], rows: c ? all.filter(r => r.to === c || r.from === c) : all.slice(0, 100) };
+    const tip = r => tipRows(`${r.a} → ${r.b}`, sum ? [[t`Value, ${when}`, usd(r.value, 2)], [t('Years with twelve months'), `${r.years} / ${m.years.length}`]] : [[t('Value'), usd(r.value, 2)], ...(y === m.partial ? [] : [[t('Change on a year earlier'), growth(r.pct)]])]);
+    const table = { cols: [{ key: 'a', label: t('Supplier') }, { key: 'b', label: t('Importer') }, { key: 'value', label: t('Value (USD)'), num: 1, fmt: usdFull }, sum ? { key: 'years', label: t('Years with twelve months'), num: 1 } : y !== m.partial && { key: 'pct', label: t('Change on a year earlier (%)'), num: 1, fmt: v => growth(v) }].filter(Boolean), rows: c ? all.filter(r => r.to === c || r.from === c) : all.slice(0, 100) };
     const size = c ? Math.max(600, Math.max(buys.length, sells.length) * 46) : { 10: 520, 20: 700, 40: 940 }[n];
     const title = !c ? t`${cap(say(hub0.name))} is the supplier in ${hub0.count} of the ${10} largest trade routes`
       : buys.length && total ? t`${cap(say(buys[0].fromName))} provides ${share(buys[0].value / total * 100, 0)} of the imports of ${say(name)}` : sells.length ? t`${cap(say(sells[0].toName))} is the largest buyer from ${say(name)}: ${usd(sells[0].value)}` : place(name);
-    const noImports = !c ? null : sum ? t`${place(name)} does not have twelve months of imports in every year, ${when}, so it is not in this total.` : t`${place(name)} has no complete import data in ${y}.`;
+    const noImports = !c ? null : sum ? t`${place(name)} does not have twelve months of imports in every year, ${when}, so it is not in this total.` : t`${place(name)} has no complete import data in ${when}.`;
     const gap = c && (!buys.length || !sells.length) && h('p', { class: 'flag' }, !buys.length ? noImports : t`No country with complete data reports imports from ${place(name)} in every month of ${when}.`);
     return {
-      title, sub: sum ? (c ? t`Main suppliers and buyers of ${say(name)}, sum of ${when}` : t`The ${n} largest bilateral routes, sum of ${when}`) : c ? t`Main suppliers and buyers of ${say(name)} in ${y}` : t`The ${n} largest bilateral routes in ${y}`,
+      title, sub: sum ? (c ? t`Main suppliers and buyers of ${say(name)}, sum of ${when}` : t`The ${n} largest bilateral routes, sum of ${when}`) : c ? t`Main suppliers and buyers of ${say(name)} in ${when}` : t`The ${n} largest bilateral routes in ${when}`,
       body: [rows.length ? [gap, board('wide-side', figure({
         name: t('Trade flows'), title: c ? t('Suppliers → country → buyers') : t('Suppliers → buyers'), sub: t('Hover over a country to isolate its routes; select it to explore it'), table,
         controls: h('div', { class: 'legend' }, (c ? [['M', t('What it imports')], ['X', t('What its buyers import from it')]] : [...new Set(rows.filter(r => PALETTE[r.from]).map(r => r.from))].map(id => [PALETTE[id], place(m.places.get(id))]).concat([['other', t('Other suppliers')]])).map(([k, l]) => h('span', {}, h('i', { class: `dotkey ${k}` }), l))),
         draw: sankey({ nodes: [...node.values()], links, height: size, label: t('Trade flows'), fmt: v => usd(v), onSelect: pick, tip: l => tip(l.r) }),
-        note: [t('Values are the imports declared by the buying country, from partners with trade in all twelve months. Countries without complete data do not appear as buyers, but they can appear as suppliers.'),
+        note: [y === m.partial ? t`Values are the imports declared by the buying country in ${when}, from partners with trade in each of those ${m.span} months. It is a partial period and is not compared with full years.`
+          : t('Values are the imports declared by the buying country, from partners with trade in all twelve months. Countries without complete data do not appear as buyers, but they can appear as suppliers.'),
           sum && ' ', sum && t`The sum covers the ${m.complete('M').size} importers with twelve months of data in every year from ${m.first.year} to ${m.full}, in current dollars. A year in which a route was not reported for twelve months is not added, so some routes are summed over fewer years.`],
       }), h('div', { class: 'side' }, h('section', { class: 'figure night' }, h('header', {}, h('h2', {}, t('Routes on the map'))),
         canvas(worldMap({ topo: m.topo, zoomKey: 'flows', ratio: .5, label: t('Routes on the map'), arcs: rows.map(r => ({ ...r, cls: cls(r) })), arcTip: tip, onSelect: pick, values: new Map([...m.places].map(([id, nm]) => [id, { name: nm, cls: rows.some(r => r.from === id || r.to === id) ? 'part' : 'none' }])), tip: (v, nm) => tipRows(place(v?.name || nm), [], v && t('Select to see its trade partners')) }), 'mapbox')),
@@ -346,7 +351,7 @@ function composition(m, { y, c }, routes) {
     try { file = await partnerFile(d.id, m.meta.generated_at); } catch (e) { if (mine === token) result.replaceChildren(errorState(e.message, fill)); return; }
     if (mine !== token) return; // a newer selection is already being drawn
     const r = m.mix(file, from, to, f, y);
-    if (!r.years.length) return stop(y === ALL ? t`${who} did not declare this trade in all twelve months of any year, ${when}. Missing months are not counted as zero.` : t`${who} did not declare this trade in all twelve months of ${y}. Missing months are not counted as zero.`);
+    if (!r.years.length) return stop(y === ALL ? t`${who} did not declare this trade in all twelve months of any year, ${when}. Missing months are not counted as zero.` : y === m.partial ? t`${who} did not declare this trade in every month of ${when}. Missing months are not counted as zero.` : t`${who} did not declare this trade in all twelve months of ${y}. Missing months are not counted as zero.`);
     if (y === ALL) sub.textContent += `. ${t`Sum of the ${r.years.length} of ${m.years.length} years declared in all twelve months`}`;
     const rows = r.rows.map((k, i) => ({ ...k, label: t(k.name), lead: i === 0 && k.value != null }));
     const gaps = rows.some(k => k.value == null || k.months < r.possible), lead = rows[0];
@@ -361,6 +366,7 @@ function composition(m, { y, c }, routes) {
   }
   const note = [t('Each value is declared by one country only: imports by the destination, exports by the origin. The two are never added, because they describe the same trade and usually differ.'), ' ',
     t('A year is included only when the relationship was declared in all twelve months, as in the routes above. Missing data is never counted as zero, and percentages are shares of the value declared in the six categories. The European Union and ASEAN are not included.'),
+    y === m.partial && ' ', y === m.partial && t`For ${when}, the relationship must be declared in each of those ${m.span} months; it is a partial period and is not compared with full years.`,
     y === ALL && ' ', y === ALL && t`The sum adds current dollars of ${m.first.year}–${m.full} only when the declaring country has twelve months of data in every one of those years; ${m.partial} is not included.`];
   const el = h('section', { class: 'figure composition' }, h('header', {}, h('div', { class: 'fig-title' }, h('h3', {}, name), sub)), pickers, result, about(name, h('p', {}, note)));
   fill();
@@ -369,8 +375,8 @@ function composition(m, { y, c }, routes) {
 /** Profile of one country, next to the map. */
 function profile(m, id, y, act) {
   const all = m.history(id), name = m.places.get(id), pairs = y === ALL ? m.pairsAll() : m.pairs(y), last = all.filter(r => r.M != null).at(-1), when = period(m, y);
-  const now = y === ALL ? Object.fromEntries(['M', 'X'].flatMap(f => { const r = m.cumulative(f).find(q => q.id === id); return [[f, r?.value ?? null], [`rank${f}`, r?.rank ?? null]]; })) : all.find(r => r.year === y);
-  const side = (f, label) => h('div', { class: `stat ${f}` }, h('dt', {}, label), h('dd', { class: 'big' }, usd(now[f])), h('dd', { class: 'ctx' }, now[`rank${f}`] ? t`Position ${now[`rank${f}`]} of ${rankingOf(m, y, f).length}` : y === ALL ? t('Not complete in every year') : t`No full-year data for ${y}`));
+  const now = y === ALL || y === m.partial ? Object.fromEntries(['M', 'X'].flatMap(f => { const r = rankingOf(m, y, f).find(q => q.id === id); return [[f, r?.value ?? null], [`rank${f}`, r?.rank ?? null]]; })) : all.find(r => r.year === y);
+  const side = (f, label) => h('div', { class: `stat ${f}` }, h('dt', {}, label), h('dd', { class: 'big' }, usd(now[f])), h('dd', { class: 'ctx' }, now[`rank${f}`] ? t`Position ${now[`rank${f}`]} of ${rankingOf(m, y, f).length}` : lacking(m, y)));
   const partners = (label, list, key, f) => h('div', { class: `partners ${f}` }, h('h3', {}, label), list.length ? h('ul', {}, list.slice(0, 4).map(r => h('li', {}, h('button', { type: 'button', onclick: () => act.set({ c: r[key] }) }, place(r[`${key}Name`])), h('b', {}, usd(r.value))))) : h('p', { class: 'ctx' }, t('No data')));
   return h('section', { class: 'figure profile', 'aria-live': 'polite' }, h('header', {}, h('h2', {}, place(name))),
     h('dl', {}, side('M', t`Imports ${when}`), side('X', t`Exports ${when}`)),
