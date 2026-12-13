@@ -29,6 +29,7 @@ This independent project transforms official UN Comtrade data into an interactiv
 ### 🌐 Explore the interactive dashboard
 
 [**Launch Beauty Market Intelligence →**](https://camilalealle.github.io/beauty-market-intelligence/dashboard_web/global_trade/)
+![Beauty Market Intelligence Overview](images/overview_en.png)
 
 The bilingual (English/Spanish), responsive dashboard covers seven analytical views: overview, historical trends, countries, growth, trade flows, product categories, and data quality and methodology. Interactive maps, rankings, a Sankey diagram and product-level visualizations support exploration by year and other relevant filters.
 
@@ -40,6 +41,16 @@ The bilingual (English/Spanish), responsive dashboard covers seven analytical vi
 | Germany recorded the largest absolute import increase among eligible comparable markets in 2025: USD 2.11B (+23.46%). | Prioritize Germany for deeper demand, competition and market-access research. |
 | France supplied five of the ten largest eligible bilateral import routes in 2025. | Examine supplier networks and established distribution corridors. |
 | Comparable imports rose 8.13% and exports 7.90% in 2026; hair care led import growth. | Monitor emerging category demand using comparable periods rather than incomplete annual totals. |
+
+## Market Intelligence Visualizations
+
+### Market Growth and Emerging Opportunities
+
+![Market Growth Analysis](images/market_growth_en.png)
+
+### International Trade Flows
+
+![International Trade Flows](images/trade_flows_en.png)
 
 ### Business recommendations
 

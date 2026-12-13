@@ -29,6 +29,7 @@ Este proyecto independiente transforma datos oficiales de UN Comtrade en un dash
 ### 🌐 Explora el dashboard interactivo
 
 [**Acceder a Beauty Market Intelligence →**](https://camilalealle.github.io/beauty-market-intelligence/dashboard_web/global_trade/)
+![Panorama de Beauty Market Intelligence](images/overview_es.png)
 
 El dashboard bilingüe (español e inglés), adaptable a dispositivos móviles, cuenta con siete perspectivas analíticas: panorama, evolución, países, crecimiento, flujos comerciales, categorías y datos y método. Incluye mapas interactivos, rankings, un diagrama Sankey y visualizaciones por producto, con filtros temporales y otros filtros pertinentes.
 
@@ -40,6 +41,16 @@ El dashboard bilingüe (español e inglés), adaptable a dispositivos móviles, 
 | Alemania registró el mayor incremento monetario de importaciones entre los mercados comparables elegibles en 2025: USD 2.106 millones (+23,46 %). | Priorizar Alemania para investigar demanda, competencia y condiciones de acceso al mercado. |
 | Francia fue proveedor en cinco de las diez mayores rutas bilaterales de importación elegibles en 2025. | Examinar redes de proveedores y corredores de distribución consolidados. |
 | En 2026, las importaciones comparables aumentaron un 8,13 % y las exportaciones un 7,90 %; el cuidado capilar lideró el crecimiento de importaciones. | Monitorear el dinamismo de las categorías mediante periodos comparables, sin mezclar años completos y parciales. |
+
+## Visualizaciones de inteligencia de mercados
+
+### Crecimiento comercial y oportunidades emergentes
+
+![Análisis de crecimiento comercial](images/market_growth_es.png)
+
+### Flujos comerciales internacionales
+
+![Flujos comerciales internacionales](images/trade_flows_es.png)
 
 ### Recomendaciones de negocio
 
